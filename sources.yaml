@@ -1,0 +1,7 @@
+# Feeds the monitor checks every week (Phase 2). Add Substack, RSS and podcast feeds here.
+paywalled_domains: [wsj.com, ft.com, bloomberg.com, theinformation.com, nytimes.com, economist.com, barrons.com, businessinsider.com, hbr.org]
+blocked_domains: [linkedin.com]
+feeds: []
+#  - name: Example Substack
+#    type: substack            # rss | substack | podcast
+#    url: https://example.substack.com/feed

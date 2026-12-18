@@ -1,0 +1,54 @@
+name: Monthly pay-it-forward report
+on:
+  schedule:
+    - cron: "0 13 * * 1"   # every Monday; the job only runs on the first Monday of the month
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (write nothing)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write   # to commit reports/monthly-*.md
+
+concurrency:
+  group: pay-it-forward
+  cancel-in-progress: false
+
+jobs:
+  monthly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+      AIRTABLE_BASE_ID: ${{ secrets.AIRTABLE_BASE_ID }}
+      TODOIST_API_TOKEN: ${{ secrets.TODOIST_API_TOKEN }}
+    steps:
+      - name: First Monday only
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$(date -u +%d)" -le 7 ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Not the first Monday; nothing to do."
+          fi
+      - if: steps.gate.outputs.go == 'true'
+        uses: actions/checkout@v4
+      - if: steps.gate.outputs.go == 'true'
+        uses: astral-sh/setup-uv@v6
+      - if: steps.gate.outputs.go == 'true'
+        run: uv sync --frozen
+      - if: steps.gate.outputs.go == 'true'
+        run: uv run pif monthly ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
+      - if: steps.gate.outputs.go == 'true' && success()
+        run: |
+          git pull --rebase --quiet
+          if [ -n "$(git status --porcelain reports/)" ]; then
+            git config user.name "pay-it-forward bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add reports/
+            git commit -m "Monthly report $(date -u +%Y-%m)"
+            git push
+          fi

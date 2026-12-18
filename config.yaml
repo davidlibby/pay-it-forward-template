@@ -1,0 +1,32 @@
+# Tunable rules. Code reads these; change here, not in code.
+
+# Who runs this copy. Prompts and drafts are written as this person.
+owner:
+  name: Your Name          # CHANGE ME: your full name
+  sign_off: ""             # how your emails end; blank = your first name
+  company: ""              # optional: your business; drafts may never pitch it
+  about: ""                # optional: one line, e.g. "founder of Acme, a design studio"
+
+models:
+  intake: claude-sonnet-5-5
+  scoring: claude-sonnet-5-5
+  drafting: claude-sonnet-5-5
+
+referral_terms_default: ""   # optional: your usual referral terms, e.g. "10%, negotiable"
+
+selector:
+  cooldown_days: 21        # no share to a contact within 21 days of the last drafted/sent one
+  weekly_cap: 5            # max shares (incl. light-touch) per weekly run
+  min_score: 4             # keep only 4-5 relevance scores
+
+monitor:
+  window_days: 14
+  paywall_policy: label    # label | skip
+
+cadence_backstop:
+  min_strength: 3
+  untouched_min_days: 42   # 6 weeks
+  untouched_max_days: 56   # 8 weeks
+
+intake:
+  default_commitment_due_days: 7   # when no due date is stated (flagged as inferred)

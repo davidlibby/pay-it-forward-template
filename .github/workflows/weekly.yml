@@ -1,0 +1,57 @@
+name: Weekly pay-it-forward
+on:
+  schedule:
+    - cron: "0 11 * * 1"   # Mondays 11:00 UTC = 6am ET in winter (7am during daylight time)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (write nothing)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write   # only to commit voice.md when the feedback loop learns a style note
+
+concurrency:
+  group: pay-it-forward
+  cancel-in-progress: false
+
+jobs:
+  weekly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+      AIRTABLE_BASE_ID: ${{ secrets.AIRTABLE_BASE_ID }}
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+      TODOIST_API_TOKEN: ${{ secrets.TODOIST_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run pytest -q
+      - name: Weekly run
+        run: uv run pif weekly ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
+      - name: Keep the log and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-${{ github.run_id }}
+          path: |
+            logs/*.log
+            .pif/reports/*.md
+          retention-days: 90
+      - name: Commit learned voice notes
+        if: success()
+        run: |
+          if ! git diff --quiet -- voice.md; then
+            git config user.name "pay-it-forward bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add voice.md
+            git commit -m "Learn style notes from your edits"
+            git pull --rebase --quiet
+            git push
+          fi

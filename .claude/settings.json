@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv run pif:*)",
+      "Bash(uv run pytest:*)",
+      "Bash(uv run python scripts/setup_airtable.py:*)"
+    ],
+    "deny": [
+      "WebFetch(domain:linkedin.com)",
+      "WebFetch(domain:www.linkedin.com)"
+    ]
+  }
+}
